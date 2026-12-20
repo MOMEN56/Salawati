@@ -1,213 +1,189 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:dio/dio.dart';
-import 'package:intl/intl.dart';
-import 'package:salawati/services/format_duration.dart';
-import 'package:salawati/widgits/custom_app_bar.dart';
-import 'package:salawati/widgits/quranic_verse.dart';
-import 'package:salawati/services/prayer_api.dart';
 import 'package:salawati/models/prayers_model.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:salawati/services/prayer_api.dart';
+import 'package:salawati/widgits/custom_app_bar.dart';
+import 'package:salawati/widgits/next_prayer.dart';
+import 'package:salawati/widgits/quranic_verse.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 class Homescreen extends StatefulWidget {
-  const Homescreen({super.key});
+  const Homescreen({super.key, this.fetchDay, this.clock = DateTime.now});
+
+  final FetchDay? fetchDay;
+  final DateTime Function() clock;
 
   @override
-  _HomescreenState createState() => _HomescreenState();
+  State<Homescreen> createState() => _HomescreenState();
 }
 
-class _HomescreenState extends State<Homescreen> {
-  List<Map<String, String>> prayerTimes = [];
-  bool isLoading = true;
-  bool hasError = false;
-  String remainingTime = "";
-  bool isConnected = true;
-
-  final PrayerApi _prayerApi = PrayerApi(Dio());
+class _HomescreenState extends State<Homescreen> with WidgetsBindingObserver {
+  final _api = PrayerApi();
+  late tz.TZDateTime _now;
+  Timer? _timer;
+  Schedule? _today;
+  Schedule? _tomorrow;
+  bool _failed = false;
+  bool _loading = false;
+  int _request = 0;
 
   @override
   void initState() {
     super.initState();
-    _checkConnectivity();
-    fetchPrayerTimes();
+    WidgetsBinding.instance.addObserver(this);
+    _now = egyptDate(widget.clock());
+    _refresh();
+    _startTimer();
   }
 
-  Future<void> _checkConnectivity() async {
-    var connectivityResult = await Connectivity().checkConnectivity();
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _timer?.cancel();
+    if (state == AppLifecycleState.resumed) {
+      _tick();
+      if (_failed && !_loading) _refresh();
+      _startTimer();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    _api.close();
+    super.dispose();
+  }
+
+  void _tick() {
+    final now = egyptDate(widget.clock());
+    if (!DateUtils.isSameDay(_now, now)) {
+      _now = now;
+      final cached = _tomorrow;
+      _tomorrow = null;
+      _today = cached != null && DateUtils.isSameDay(cached[Prayer.fajr], now)
+          ? cached
+          : null;
+      _refresh();
+      return;
+    }
+    _now = now;
+    if (_today == null) return;
+    setState(() {});
+    if (!_loading &&
+        !_failed &&
+        _tomorrow == null &&
+        nextPrayer(_today!, now) == null) {
+      _refresh();
+    }
+  }
+
+  Future<void> _refresh() async {
+    final request = ++_request;
+    final day = _now;
+    final fetch = widget.fetchDay ?? _api.fetchDay;
     setState(() {
-      isConnected = connectivityResult != ConnectivityResult.none;
+      _loading = true;
+      _failed = false;
     });
-  }
-
-  Future<void> fetchPrayerTimes() async {
     try {
-      var times =
-          await _prayerApi.fetchPrayerTimes('18-12-2024', '31.2156', '29.9553');
-      setState(() {
-        prayerTimes = [
-          {"time": times['Fajr']!, "prayerName": "الفجر"},
-          {"time": times['Sunrise']!, "prayerName": "الشروق"},
-          {"time": times['Dhuhr']!, "prayerName": "الظهر"},
-          {"time": times['Asr']!, "prayerName": "العصر"},
-          {"time": times['Maghrib']!, "prayerName": "المغرب"},
-          {"time": times['Isha']!, "prayerName": "العشاء"},
-        ];
-        isLoading = false;
-        hasError = false;
-      });
-      calculateRemainingTime();
-    } catch (e) {
-      setState(() {
-        isLoading = false;
-        hasError = true;
-      });
-      print('Error fetching prayer times: $e');
-    }
-  }
-
-  void calculateRemainingTime() {
-    DateTime now = DateTime.now();
-    List<DateTime> prayerDateTimes = [];
-
-    for (var prayer in prayerTimes) {
-      if (prayer['time'] != "00") {
-        var timeString = prayer['time']!;
-        try {
-          DateTime prayerTime = DateFormat("HH:mm").parse(timeString);
-          DateTime prayerDateTime = DateTime(
-              now.year, now.month, now.day, prayerTime.hour, prayerTime.minute);
-          prayerDateTimes.add(prayerDateTime);
-        } catch (e) {
-          print("Error parsing time: ${prayer['time']}");
-        }
+      final today = await fetch(day);
+      if (!mounted || request != _request) return;
+      setState(() => _today = today);
+      if (nextPrayer(today, _now) == null) {
+        final tomorrow = await fetch(nextDay(day));
+        if (!mounted || request != _request) return;
+        _tomorrow = tomorrow;
       }
-    }
-
-    prayerDateTimes.sort((a, b) => a.compareTo(b));
-
-    bool allPrayersPassed = true;
-    for (var prayerDateTime in prayerDateTimes) {
-      if (prayerDateTime.isAfter(now)) {
-        allPrayersPassed = false;
-        Duration remainingDuration = prayerDateTime.difference(now);
-        setState(() {
-          remainingTime = formatDuration(remainingDuration);
-        });
-        break;
-      }
-    }
-
-    if (allPrayersPassed) {
-      DateTime nextDay = now.add(const Duration(days: 1));
-      List<DateTime> nextDayPrayerTimes = [];
-
-      for (var prayer in prayerTimes) {
-        if (prayer['time'] != "00") {
-          var timeString = prayer['time']!;
-          try {
-            DateTime prayerTime = DateFormat("HH:mm").parse(timeString);
-            DateTime nextDayPrayerDateTime = DateTime(nextDay.year,
-                nextDay.month, nextDay.day, prayerTime.hour, prayerTime.minute);
-            nextDayPrayerTimes.add(nextDayPrayerDateTime);
-          } catch (e) {
-            print("Error parsing time: ${prayer['time']}");
-          }
-        }
-      }
-
-      nextDayPrayerTimes.sort((a, b) => a.compareTo(b));
-
-      Duration remainingDuration = nextDayPrayerTimes.first.difference(now);
-      setState(() {
-        remainingTime = formatDuration(remainingDuration);
-      });
+    } catch (_) {
+      if (mounted && request == _request) _failed = true;
+    } finally {
+      if (mounted && request == _request) setState(() => _loading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final today = _today;
+    final next = today == null ? null : nextPrayer(today, _now);
     return Scaffold(
-      appBar: const CustomAppBar(),
-      body: Padding(
-        padding:
-EdgeInsets.only(
-  right: MediaQuery.of(context).size.height * 0.02,
-  left: MediaQuery.of(context).size.height * 0.02,
-  top: MediaQuery.of(context).size.height * 0.04,
-  bottom: MediaQuery.of(context).size.height * 0.02,
-),
-        child: Column(
-          children: [
-            if (isLoading)
-              const Expanded(
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final wide =
+                bounds.maxWidth >= 700 &&
+                MediaQuery.textScalerOf(context).scale(20) <= 30;
+            final side = bounds.maxWidth < 360 ? 12.0 : 20.0;
+            final card = NextPrayer(
+              now: _now,
+              prayer: next ?? Prayer.fajr,
+              time: next == null ? (_tomorrow?[Prayer.fajr]) : (today?[next]),
+              tomorrow: next == null,
+              failed: _failed,
+              onRetry: _refresh,
+            );
+            final timetable = today == null
+                ? null
+                : Prayers(
+                    prayerTimes: today,
+                    next: next,
+                    compact: bounds.maxHeight < 720,
+                  );
+            return RefreshIndicator(
+              onRefresh: _refresh,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 child: Center(
-                  child: CircularProgressIndicator(color: Color(0xFFD8BC78)),
-                ),
-              ),
-            if (!isLoading && !hasError)
-              Expanded(
-                child: Prayers(
-                  prayerTimes: prayerTimes,
-                ),
-              ),
-            if (hasError)
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Center(
-                      child: Icon(
-                        Icons.wifi_off,
-                        color: Colors.red,
-                        size: 80,
-                      ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: wide ? 1024 : 580,
+                      minHeight: bounds.maxHeight,
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'حدث خطأ أثناء جلب البيانات\n، تحقق من الاتصال بالإنترنت.',
-                      style: TextStyle(
-                        fontSize: MediaQuery.of(context).size.height * 0.02,
-                        color: Colors.red,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(side, 8, side, 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CustomAppBar(day: _now),
+                          const SizedBox(height: 12),
+                          if (today == null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
+                              child: _failed
+                                  ? RetryMessage(onRetry: _refresh)
+                                  : const CircularProgressIndicator(),
+                            )
+                          else if (wide)
+                            Row(
+                              key: const ValueKey('two-columns'),
+                              children: [
+                                Expanded(child: card),
+                                const SizedBox(width: 20),
+                                Expanded(child: timetable!),
+                              ],
+                            )
+                          else ...[
+                            card,
+                            const SizedBox(height: 14),
+                            timetable!,
+                          ],
+                          if (_failed && next != null)
+                            RetryMessage(onRetry: _refresh),
+                          const SizedBox(height: 16),
+                          const QuranicVerse(),
+                        ],
                       ),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          isLoading = true;
-                          hasError = false;
-                        });
-                        fetchPrayerTimes();
-                      },
-                      child: Text(
-                        'إعادة المحاولة',
-                        style: TextStyle(
-                          fontSize: MediaQuery.of(context).size.height * 0.02,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (!isLoading && remainingTime.isNotEmpty)
-              Column(
-                children: [
-                  Center(
-                    child: Text(
-                      "الوقت المتبقي على الصلاة: $remainingTime",
-                      style: TextStyle(
-                          fontSize: MediaQuery.of(context).size.height * 0.021,
-                          fontWeight: FontWeight.bold),
                     ),
                   ),
-                  SizedBox(height: MediaQuery.of(context).size.height * 0.006),
-                  Container(
-                   height: MediaQuery.of(context).size.height * 0.003,
-                    color: Colors.grey,
-                  ),
-                ],
+                ),
               ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.0190),
-            const QuranicVerse(),
-          ],
+            );
+          },
         ),
       ),
     );

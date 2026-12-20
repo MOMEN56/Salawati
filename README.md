@@ -1,16 +1,26 @@
-Hello guys!
+# صلواتي | Salawati
 
-Today, I'm excited to release my simple app, Salawati | صلواتي 📱✨.
+An Arabic prayer timetable for Alexandria, Egypt. The dashboard uses the AlAdhan city endpoint and Egyptian calculation method, with dates and countdowns in Africa/Cairo time. Sunrise is shown for reference. The next prayer after Isha uses the next day's Fajr.
 
-This app provides Islamic prayer times 🤲 
+Phone and split-screen windows use a scrollable layout. At 700 logical pixels and wider, the countdown and schedule appear side by side when the system text size permits. Pull down to refresh. The information button opens the bundled [privacy policy](PRIVACY.md).
 
-and calculates the remaining time until the next prayer.
+## Development
 
-I used the flutter_screenutil package to make the UI responsive.
+Tested with Flutter 3.38.9, Dart 3.10.8, JDK 17 and Android SDK 36.
 
-For fetching prayer times, I used the AlAdhan API.
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
 
-I'm really happy with the result, and hopefully, the next projects will be even better! 🚀
+## Android release
 
+The application ID is `com.momen56.salawati`. Use the existing upload key for updates. Keep the keystore and credentials outside version control.
 
-![image](https://github.com/MOMEN56/Salawati/blob/ac448a4288a1602adc3255a56c905fc3e3dd9873/brandbird-iphone-16.png)
+1. Copy `android/key.properties.example` to `android/key.properties` and supply the keystore path and credentials. A relative path is resolved from `android/`.
+2. Increment the build number in `pubspec.yaml` for each subsequent Play upload.
+3. Run `flutter build appbundle --release`. The signed file is written to `build/app/outputs/bundle/release/app-release.aab`.
+
+The release build deliberately fails when upload credentials are missing. Debug runs do not require these credentials.

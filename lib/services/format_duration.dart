@@ -1,26 +1,19 @@
+import 'package:salawati/services/convert_to_arabic_number.dart';
+
 String formatDuration(Duration duration) {
-  String hours = duration.inHours > 0
-      ? (duration.inHours == 1
-          ? "ساعة"
-          : (duration.inHours == 2
-              ? "ساعتان"
-              : "${duration.inHours} ساعات"))
-      : "";
+  final seconds = duration.isNegative
+      ? 0
+      : (duration.inMilliseconds / 1000).ceil();
+  final fields = [seconds ~/ 3600, seconds ~/ 60 % 60, seconds % 60];
+  return convertToArabicNumber(
+    fields.map((n) => n.toString().padLeft(2, '0')).join(':'),
+  );
+}
 
-  String minutes = duration.inMinutes.remainder(60) > 0
-      ? (duration.inMinutes.remainder(60) == 1
-          ? "دقيقة"
-          : (duration.inMinutes.remainder(60) == 2
-              ? "دقيقتان"
-              : (duration.inMinutes.remainder(60) >= 3 && duration.inMinutes.remainder(60) <= 10
-                  ? "${duration.inMinutes.remainder(60)} دقائق"
-                  : "${duration.inMinutes.remainder(60)} دقيقة")))
-      : "";
- if(duration.inHours >0&&duration.inMinutes>0)
-  return "$hours و $minutes".trim();
- else if(duration.inHours >0&&duration.inMinutes==0)
-  return "$hours".trim();
-  else 
-  return "$hours $minutes".trim();
-
+String formatClock(DateTime time) {
+  final hour = time.hour % 12;
+  final minute = time.minute.toString().padLeft(2, '0');
+  return convertToArabicNumber(
+    '${hour == 0 ? 12 : hour}:$minute ${time.hour < 12 ? "ص" : "م"}',
+  );
 }

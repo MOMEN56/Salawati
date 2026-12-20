@@ -1,45 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class QuranicVerse extends StatelessWidget {
   const QuranicVerse({super.key});
 
   @override
   Widget build(BuildContext context) {
-    double fontSize = MediaQuery.of(context).size.height * 0.017;
-
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return const Column(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              "﴾",
-              style: TextStyle(fontSize: fontSize),
-            ),
-            SizedBox(width: 4),
-            Text(
-              "إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا",
-              style: TextStyle(fontSize: fontSize),
-            ),
-            SizedBox(width: 4),
-            Text(
-              "﴿",
-              style: TextStyle(fontSize: fontSize),
-            ),
-            SizedBox(width: 2),
-            Text(
-              ":",
-              style: TextStyle(fontSize: fontSize),
-            ),
-            SizedBox(width: 2),
-            Text(
-              "قال تعالى",
-              style: TextStyle(fontSize: fontSize),
-            ),
-          ],
+        Text(
+          '﴿ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا ﴾',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xff294a58), fontSize: 17, height: 1.8),
+        ),
+        Text(
+          'سورة النساء · ١٠٣',
+          style: TextStyle(color: Color(0xff74572b), fontSize: 14),
         ),
       ],
     );

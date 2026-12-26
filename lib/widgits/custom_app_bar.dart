@@ -7,27 +7,30 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFD8BC78), 
+        color: const Color(0xFFD8BC78),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
-            blurRadius: 8, 
-            offset: const Offset(0,8),  
+            color: const Color(0x4D000000),
+            blurRadius: 8,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: AppBar(
-        backgroundColor: Colors.transparent,  
-        elevation: 5,  
-        title: const Align(
-          alignment: Alignment.topCenter, 
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 20), 
-            child: Text(
-              "صلوات المسلم",
-              style: TextStyle(
-                fontSize: 30,
-                fontFamily: 'Amiri-Regular', 
+        backgroundColor: Colors.transparent,
+        elevation: 5,
+        title: const SizedBox(
+          height: kToolbarHeight,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  "صلوات المسلم",
+                  style: TextStyle(fontSize: 30, fontFamily: 'Amiri-Regular'),
+                ),
               ),
             ),
           ),
@@ -37,5 +40,5 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);  // الحفاظ على الحجم الافتراضي للـ AppBar
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight); // الحفاظ على الحجم الافتراضي للـ AppBar
 }

@@ -40,8 +40,11 @@ class _HomescreenState extends State<Homescreen> {
 
   Future<void> fetchPrayerTimes() async {
     try {
-      var times =
-          await _prayerApi.fetchPrayerTimes('18-12-2024', '31.2156', '29.9553');
+      var times = await _prayerApi.fetchPrayerTimes(
+        '18-12-2024',
+        '31.2156',
+        '29.9553',
+      );
       setState(() {
         prayerTimes = [
           {"time": times['Fajr']!, "prayerName": "الفجر"},
@@ -74,7 +77,12 @@ class _HomescreenState extends State<Homescreen> {
         try {
           DateTime prayerTime = DateFormat("HH:mm").parse(timeString);
           DateTime prayerDateTime = DateTime(
-              now.year, now.month, now.day, prayerTime.hour, prayerTime.minute);
+            now.year,
+            now.month,
+            now.day,
+            prayerTime.hour,
+            prayerTime.minute,
+          );
           prayerDateTimes.add(prayerDateTime);
         } catch (e) {
           print("Error parsing time: ${prayer['time']}");
@@ -105,8 +113,13 @@ class _HomescreenState extends State<Homescreen> {
           var timeString = prayer['time']!;
           try {
             DateTime prayerTime = DateFormat("HH:mm").parse(timeString);
-            DateTime nextDayPrayerDateTime = DateTime(nextDay.year,
-                nextDay.month, nextDay.day, prayerTime.hour, prayerTime.minute);
+            DateTime nextDayPrayerDateTime = DateTime(
+              nextDay.year,
+              nextDay.month,
+              nextDay.day,
+              prayerTime.hour,
+              prayerTime.minute,
+            );
             nextDayPrayerTimes.add(nextDayPrayerDateTime);
           } catch (e) {
             print("Error parsing time: ${prayer['time']}");
@@ -125,88 +138,124 @@ class _HomescreenState extends State<Homescreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PrayerScreen(
+      prayerTimes: prayerTimes,
+      isLoading: isLoading,
+      hasError: hasError,
+      remainingTime: remainingTime,
+      onRetry: () {
+        setState(() {
+          isLoading = true;
+          hasError = false;
+        });
+        fetchPrayerTimes();
+      },
+    );
+  }
+}
+
+class PrayerScreen extends StatelessWidget {
+  const PrayerScreen({
+    super.key,
+    required this.prayerTimes,
+    required this.isLoading,
+    required this.hasError,
+    required this.remainingTime,
+    required this.onRetry,
+  });
+
+  final List<Map<String, String>> prayerTimes;
+  final bool isLoading;
+  final bool hasError;
+  final String remainingTime;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: const CustomAppBar(),
-      body: Padding(
-        padding:
-EdgeInsets.only(
-  right: MediaQuery.of(context).size.height * 0.02,
-  left: MediaQuery.of(context).size.height * 0.02,
-  top: MediaQuery.of(context).size.height * 0.04,
-  bottom: MediaQuery.of(context).size.height * 0.02,
-),
-        child: Column(
-          children: [
-            if (isLoading)
-              const Expanded(
-                child: Center(
-                  child: CircularProgressIndicator(color: Color(0xFFD8BC78)),
-                ),
-              ),
-            if (!isLoading && !hasError)
-              Expanded(
-                child: Prayers(
-                  prayerTimes: prayerTimes,
-                ),
-              ),
-            if (hasError)
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Center(
-                      child: Icon(
-                        Icons.wifi_off,
-                        color: Colors.red,
-                        size: 80,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'حدث خطأ أثناء جلب البيانات\n، تحقق من الاتصال بالإنترنت.',
-                      style: TextStyle(
-                        fontSize: MediaQuery.of(context).size.height * 0.02,
-                        color: Colors.red,
-                      ),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          isLoading = true;
-                          hasError = false;
-                        });
-                        fetchPrayerTimes();
-                      },
-                      child: Text(
-                        'إعادة المحاولة',
-                        style: TextStyle(
-                          fontSize: MediaQuery.of(context).size.height * 0.02,
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final height = bounds.maxHeight;
+            final unit = MediaQuery.sizeOf(context).height.clamp(600.0, 1200.0);
+            final side = (unit * .02).clamp(0.0, bounds.maxWidth * .05);
+            final gap = (unit * .02).clamp(0.0, height * .025);
+
+            return Padding(
+              padding: EdgeInsets.fromLTRB(side, gap * 2, side, gap),
+              child: Column(
+                children: [
+                  Expanded(
+                    child:
+                        isLoading
+                            ? const Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFFD8BC78),
+                                ),
+                              ),
+                            )
+                            : hasError
+                            ? _error(unit)
+                            : Prayers(prayerTimes: prayerTimes),
+                  ),
+                  if (!isLoading && remainingTime.isNotEmpty) ...[
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: height * .12),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          "الوقت المتبقي على الصلاة: $remainingTime",
+                          style: TextStyle(
+                            fontSize: unit * .021,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
+                    SizedBox(height: gap * .3),
+                    Container(height: gap * .15, color: Colors.grey),
                   ],
-                ),
-              ),
-            if (!isLoading && remainingTime.isNotEmpty)
-              Column(
-                children: [
-                  Center(
-                    child: Text(
-                      "الوقت المتبقي على الصلاة: $remainingTime",
-                      style: TextStyle(
-                          fontSize: MediaQuery.of(context).size.height * 0.021,
-                          fontWeight: FontWeight.bold),
+                  SizedBox(height: gap * .95),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: height * .10),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: QuranicVerse(),
                     ),
-                  ),
-                  SizedBox(height: MediaQuery.of(context).size.height * 0.006),
-                  Container(
-                   height: MediaQuery.of(context).size.height * 0.003,
-                    color: Colors.grey,
                   ),
                 ],
               ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.0190),
-            const QuranicVerse(),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _error(double unit) {
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.wifi_off, color: Colors.red, size: 80),
+            const SizedBox(height: 20),
+            Text(
+              'حدث خطأ أثناء جلب البيانات\n، تحقق من الاتصال بالإنترنت.',
+              style: TextStyle(fontSize: unit * .02, color: Colors.red),
+            ),
+            ElevatedButton(
+              onPressed: onRetry,
+              child: Text(
+                'إعادة المحاولة',
+                style: TextStyle(fontSize: unit * .02),
+              ),
+            ),
           ],
         ),
       ),

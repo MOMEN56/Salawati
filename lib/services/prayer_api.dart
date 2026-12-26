@@ -5,7 +5,7 @@ class PrayerApi {
 
   PrayerApi(this.dio);
 
-  Future<Map<String, String>> fetchPrayerTimes(String date, String latitude, String longitude) async {
+  Future<Map<String, String>> fetchPrayerTimes() async {
     try {
       final response = await dio.get(
         'https://api.aladhan.com/v1/timingsByCity',

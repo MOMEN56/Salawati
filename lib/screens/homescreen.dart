@@ -40,11 +40,7 @@ class _HomescreenState extends State<Homescreen> {
 
   Future<void> fetchPrayerTimes() async {
     try {
-      var times = await _prayerApi.fetchPrayerTimes(
-        '18-12-2024',
-        '31.2156',
-        '29.9553',
-      );
+      final times = await _prayerApi.fetchPrayerTimes();
       setState(() {
         prayerTimes = [
           {"time": times['Fajr']!, "prayerName": "الفجر"},

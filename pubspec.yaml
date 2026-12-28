@@ -46,6 +46,7 @@ flutter:
   assets:
     - assets/intro/intro_image.png  # تأكد من إضافة الصورة للمسار الصحيح
     - assets/icon/icon.png
+    - assets/payers sounds/
   fonts:
     - family: Amiri-Regular
       fonts:

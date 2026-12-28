@@ -1,0 +1,12 @@
+<resources>
+    <string name="audio_channel">صوت الصلاة</string>
+    <string name="audio_reminder">تنبيه بصلاة %1$s</string>
+    <string name="audio_adhan">أذان صلاة %1$s</string>
+    <string name="audio_dua">دعاء بعد الأذان</string>
+    <string name="audio_stop">إيقاف الصوت</string>
+    <string name="fajr">الفجر</string>
+    <string name="dhuhr">الظهر</string>
+    <string name="asr">العصر</string>
+    <string name="maghrib">المغرب</string>
+    <string name="isha">العشاء</string>
+</resources>

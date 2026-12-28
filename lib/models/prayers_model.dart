@@ -15,8 +15,7 @@ class Prayers extends StatelessWidget {
       formattedTime = formattedTime.replaceAll('AM', 'ص').replaceAll('PM', 'م');
 
       return formattedTime;
-    } catch (e) {
-      print("Error formatting time: $e");
+    } on FormatException {
       return time;
     }
   }

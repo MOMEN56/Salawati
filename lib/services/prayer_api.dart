@@ -1,35 +1,37 @@
 import 'package:dio/dio.dart';
+import 'package:salawati/services/prayer_times.dart';
 
 class PrayerApi {
-  final Dio dio;
-
   PrayerApi(this.dio);
 
-  Future<Map<String, String>> fetchPrayerTimes() async {
-    try {
-      final response = await dio.get(
-        'https://api.aladhan.com/v1/timingsByCity',
-        queryParameters: {
-          'city': 'Alexandria',
-          'country': 'Egypt',
-          'method': 5,
-        },
-      );
+  final Dio dio;
 
-      if (response.statusCode == 200) {
-        return {
-          'Fajr': response.data['data']['timings']['Fajr'],
-          'Sunrise': response.data['data']['timings']['Sunrise'],
-          'Dhuhr': response.data['data']['timings']['Dhuhr'],
-          'Asr': response.data['data']['timings']['Asr'],
-          'Maghrib': response.data['data']['timings']['Maghrib'],
-          'Isha': response.data['data']['timings']['Isha'],
-        };
-      } else {
-        throw Exception('فشل في جلب البيانات');
-      }
-    } catch (e) {
-      throw Exception('حدث خطأ أثناء جلب البيانات');
+  Future<List<PrayerTime>> fetchMonth(String city, DateTime month) async {
+    final response = await dio.get<Object>(
+      'https://api.aladhan.com/v1/calendarByCity/${month.year}/${month.month}',
+      queryParameters: {
+        'city': city,
+        'country': 'Egypt',
+        'method': 5,
+        'timezonestring': 'Africa/Cairo',
+        'iso8601': true,
+      },
+    );
+    return parseMonth(response.data, month);
+  }
+
+  static List<PrayerTime> parseMonth(Object? response, DateTime month) {
+    final days = DateTime.utc(month.year, month.month + 1, 0).day;
+    final data = response is Map ? response['data'] : null;
+    if (data is! List || data.length != days) {
+      throw const FormatException('Incomplete prayer calendar');
     }
+    return List.generate(days, (index) {
+      final item = data[index];
+      final timings = item is Map ? item['timings'] : null;
+      if (timings is! Map) throw const FormatException('Missing prayer times');
+      final date = DateTime.utc(month.year, month.month, index + 1);
+      return PrayerTime.parse(date.toIso8601String().substring(0, 10), timings);
+    });
   }
 }

@@ -4,7 +4,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:salawati/models/prayer_settings.dart';
-import 'package:salawati/services/format_duration.dart';
 import 'package:salawati/services/prayer_api.dart';
 import 'package:salawati/services/prayer_audio.dart';
 import 'package:salawati/services/prayer_times.dart';
@@ -12,16 +11,23 @@ import 'package:salawati/services/prayer_times_service.dart';
 import 'package:salawati/services/time_calculator.dart';
 
 class PrayerController extends ChangeNotifier {
+  PrayerController({DateTime Function()? now, PrayerTimesService? calendar})
+      : _now = now ?? DateTime.now {
+    _calendar = calendar ?? PrayerTimesService(PrayerApi(_dio));
+  }
+
+  final DateTime Function() _now;
+  late final PrayerTimesService _calendar;
   final _audio = PrayerAudio();
   final _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 15),
   ));
-  late final _calendar = PrayerTimesService(PrayerApi(_dio));
   PrayerSettings settings = const PrayerSettings();
   AudioAccess access = AudioAccess.ready;
   List<Map<String, String>> rows = [];
-  String remainingTime = '';
+  final _countdown = ValueNotifier<PrayerCountdown?>(null);
+  ValueListenable<PrayerCountdown?> get countdown => _countdown;
   bool initialized = false;
   bool isLoading = true;
   bool hasError = false;
@@ -64,7 +70,7 @@ class PrayerController extends ChangeNotifier {
       _days = [];
       rows = [];
       _date = null;
-      remainingTime = '';
+      _countdown.value = null;
       isLoading = true;
       hasError = partialCalendar = false;
     }
@@ -116,8 +122,7 @@ class PrayerController extends ChangeNotifier {
   Future<void> refresh() async {
     final request = ++_request;
     final city = settings.governorate;
-    final now = DateTime.now().toUtc().add(const Duration(hours: 2));
-    final current = DateTime.utc(now.year, now.month);
+    final current = TimeCalculator.calendarDate(_now());
     isLoading = rows.isEmpty;
     hasError = partialCalendar = false;
     _notify();
@@ -138,10 +143,10 @@ class PrayerController extends ChangeNotifier {
         return;
       }
       if (_disposed || request != _request) return;
+      // Keep tomorrow's Fajr and scheduled alarms during a background refresh.
+      if (offset == 0 && hadCalendar) continue;
       _days = List.of(months);
       _tick();
-      // Retain next month's previously scheduled alarms while its cache is loading.
-      if (offset == 0 && hadCalendar) continue;
       await _schedule(city, request);
       if (_disposed || request != _request) return;
     }
@@ -149,7 +154,7 @@ class PrayerController extends ChangeNotifier {
 
   Future<void> _schedule(String city, int request) async {
     try {
-      final today = TimeCalculator.today(_days, DateTime.now().toUtc());
+      final today = TimeCalculator.today(_days, _now());
       if (today < 0) return;
       final events = _days.skip(today).expand((day) => day.alarms).toList();
       final result = await _audio.schedule(city, events);
@@ -164,27 +169,31 @@ class PrayerController extends ChangeNotifier {
 
   void _tick() {
     _clock?.cancel();
-    final now = DateTime.now().toUtc();
+    final now = _now().toUtc();
     final index = TimeCalculator.today(_days, now);
-    if (index < 0) return;
+    if (index < 0) {
+      _days = [];
+      _date = null;
+      rows = [];
+      _countdown.value = null;
+      return;
+    }
     final today = _days[index];
+    _countdown.value = TimeCalculator.nextEvent(_days, index, now);
     if (today.date != _date) {
       rows = today.rows;
       _date = today.date;
+      isLoading = false;
+      _notify();
     }
-    final left = TimeCalculator.remaining(_days, index, now);
-    remainingTime = left == null ? '' : formatDuration(left);
-    isLoading = false;
-    _notify();
     if (_active && !_disposed) {
-      // This timer only updates the visible countdown. Android owns all alarms.
-      _clock = Timer(Duration(seconds: 60 - now.second), () {
-        final next = TimeCalculator.today(_days, DateTime.now().toUtc());
-        if (next < 0 || _days[next].date != _date) {
-          refresh();
-        } else {
-          _tick();
-        }
+      // Align each tick to the wall clock, even if the previous frame was late.
+      final delay = Duration(
+          milliseconds: Duration.millisecondsPerSecond - now.millisecond);
+      _clock = Timer(delay, () {
+        final previousDate = _date;
+        _tick();
+        if (_date != previousDate) refresh();
       });
     }
   }
@@ -197,6 +206,7 @@ class PrayerController extends ChangeNotifier {
   void resume() {
     _active = true;
     if (initialized) {
+      _tick();
       _checkAccess();
       refresh();
     }
@@ -216,6 +226,7 @@ class PrayerController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _clock?.cancel();
+    _countdown.dispose();
     _dio.close(force: true);
     super.dispose();
   }

@@ -1,5 +1,10 @@
-# Miscellaneous
+# Local AI instructions and plans
 AGENTS.md
+*.plan.md
+AI_PLAN.md
+/android/PRAYER_AUDIO_TESTING.md
+
+# Miscellaneous
 *.class
 *.log
 *.pyc

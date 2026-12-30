@@ -37,6 +37,8 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final isArabic =
+        View.of(context).platformDispatcher.locale.languageCode == 'ar';
     final settings = IconButton(
       onPressed: controller.initialized ? () => _openSettings(context) : null,
       tooltip: AppStrings.settings,
@@ -64,17 +66,18 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         actions: [isRtl ? settings : spacer],
         centerTitle: true,
         titleSpacing: 0,
-        title: const SizedBox(
+        title: SizedBox(
           height: kToolbarHeight,
           child: Align(
             alignment: Alignment.topCenter,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Padding(
-                padding: EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  AppStrings.appTitle,
-                  style: TextStyle(fontSize: 30, fontFamily: 'Amiri-Regular'),
+                  isArabic ? AppStrings.arabicAppName : AppStrings.appTitle,
+                  style: const TextStyle(
+                      fontSize: 30, fontFamily: 'Amiri-Regular'),
                 ),
               ),
             ),

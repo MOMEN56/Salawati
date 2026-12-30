@@ -1,5 +1,6 @@
 abstract final class AppStrings {
   static const appTitle = 'صلوات المسلم';
+  static const arabicAppName = 'صلواتي';
   static const noConnection =
       'حدث خطأ أثناء جلب البيانات\n، تحقق من الاتصال بالإنترنت.';
   static const retry = 'إعادة المحاولة';
@@ -8,8 +9,9 @@ abstract final class AppStrings {
   static const reminder = 'تنبيه الصلاة';
   static const adhan = 'أذان الصلاة';
   static const dua = 'دعاء بعد الأذان';
-  static const countdown = 'الوقت المتبقي على الصلاة';
-  static const lessThanMinute = 'أقل من دقيقة';
+  static String countdown(String event) => event == 'Sunrise'
+      ? 'الوقت المتبقي على الشروق'
+      : 'الوقت المتبقي على صلاة ${prayers[event]!}';
   static const notifications =
       'اسمح بالإشعارات لعرض زر إيقاف الصوت أثناء الصلاة';
   static const exact = 'اسمح بالمنبّهات والتذكيرات لتشغيل الصوت في موعد الصلاة';

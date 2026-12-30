@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:salawati/services/prayer_times.dart';
+import 'package:salawati/services/time_calculator.dart';
 
 class PrayerApi {
   PrayerApi(this.dio);
@@ -13,7 +14,7 @@ class PrayerApi {
         'city': city,
         'country': 'Egypt',
         'method': 5,
-        'timezonestring': 'Africa/Cairo',
+        'timezonestring': TimeCalculator.zoneName,
         'iso8601': true,
       },
     );

@@ -70,6 +70,10 @@ class PrayerTime {
         'Isha': isha,
       };
 
+  late final calendarDate = DateTime.parse('${date}T00:00:00Z');
+  late final events =
+      times.map((name, value) => MapEntry(name, DateTime.parse(value)));
+
   List<Map<String, String>> get rows => [
         for (final time in times.entries)
           {
@@ -79,18 +83,10 @@ class PrayerTime {
       ];
 
   Iterable<String> get alarms sync* {
-    for (final time in times.entries) {
+    for (final time in events.entries) {
       if (time.key != 'Sunrise') {
-        yield '${time.key}:${DateTime.parse(time.value).millisecondsSinceEpoch}';
+        yield '${time.key}:${time.value.millisecondsSinceEpoch}';
       }
     }
-  }
-
-  DateTime startUtc(PrayerTime? previous) {
-    // At the spring transition the first Egyptian wall time is 01:00.
-    final offset = previous?.isha.endsWith('+02:00') == true
-        ? '+02:00'
-        : fajr.substring(19);
-    return DateTime.parse('${date}T00:00:00$offset');
   }
 }

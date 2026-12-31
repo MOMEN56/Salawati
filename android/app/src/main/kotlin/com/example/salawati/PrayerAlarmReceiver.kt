@@ -39,6 +39,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             }
         }
         alarms.restore()
+        updateWidgets(context, forceDaily = false)
     }
 
     companion object {

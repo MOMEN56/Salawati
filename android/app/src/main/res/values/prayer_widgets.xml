@@ -1,0 +1,45 @@
+<resources>
+    <string name="widget_next_prayer">الصلاة القادمة</string>
+    <string name="widget_prayer_times">مواقيت الصلاة</string>
+    <string name="widget_title">صلواتي</string>
+    <string name="sunrise">الشروق</string>
+    <string name="widget_open">افتح التطبيق</string>
+    <string name="widget_refresh">لتحديث مواقيت الصلاة</string>
+    <string name="widget_row">%1$s، %2$s</string>
+
+    <color name="widget_gold">#D8BC78</color>
+    <color name="widget_divider">#C8C8C8</color>
+    <dimen name="widget_corner">16dp</dimen>
+    <dimen name="widget_side">8dp</dimen>
+    <dimen name="widget_line">0.75dp</dimen>
+    <dimen name="widget_heading">21sp</dimen>
+    <dimen name="widget_duration">24sp</dimen>
+    <dimen name="widget_cell">19sp</dimen>
+
+    <style name="WidgetLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="WidgetCenteredLabel" parent="WidgetLabel">
+        <item name="android:paddingLeft">@dimen/widget_side</item>
+        <item name="android:paddingRight">@dimen/widget_side</item>
+    </style>
+
+    <style name="WidgetColumn">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:divider">@drawable/widget_divider</item>
+        <item name="android:showDividers">middle</item>
+    </style>
+
+    <style name="WidgetCell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+</resources>

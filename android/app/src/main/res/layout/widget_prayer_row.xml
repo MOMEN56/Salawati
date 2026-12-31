@@ -1,0 +1,28 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_row"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:layoutDirection="ltr"
+    android:orientation="horizontal"
+    android:paddingLeft="@dimen/widget_side"
+    android:paddingRight="@dimen/widget_side">
+
+    <FrameLayout style="@style/WidgetCell">
+        <ImageView
+            android:id="@+id/widget_time"
+            style="@style/WidgetLabel"
+            android:layout_width="wrap_content"
+            android:adjustViewBounds="true"
+            android:layout_gravity="left" />
+    </FrameLayout>
+
+    <FrameLayout style="@style/WidgetCell">
+        <ImageView
+            android:id="@+id/widget_name"
+            style="@style/WidgetLabel"
+            android:layout_width="wrap_content"
+            android:adjustViewBounds="true"
+            android:layout_gravity="right" />
+    </FrameLayout>
+</LinearLayout>

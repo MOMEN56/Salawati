@@ -8,6 +8,7 @@ import 'package:salawati/services/prayer_api.dart';
 import 'package:salawati/services/prayer_audio.dart';
 import 'package:salawati/services/prayer_times.dart';
 import 'package:salawati/services/prayer_times_service.dart';
+import 'package:salawati/services/prayer_widget_service.dart';
 import 'package:salawati/services/time_calculator.dart';
 
 class PrayerController extends ChangeNotifier {
@@ -19,6 +20,7 @@ class PrayerController extends ChangeNotifier {
   final DateTime Function() _now;
   late final PrayerTimesService _calendar;
   final _audio = PrayerAudio();
+  final _widgets = PrayerWidgetService();
   final _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 10),
     receiveTimeout: const Duration(seconds: 15),
@@ -66,6 +68,7 @@ class PrayerController extends ChangeNotifier {
     settings = next;
     if (changedCity) {
       _request++;
+      _widgets.invalidate();
       _clock?.cancel();
       _days = [];
       rows = [];
@@ -146,6 +149,7 @@ class PrayerController extends ChangeNotifier {
       // Keep tomorrow's Fajr and scheduled alarms during a background refresh.
       if (offset == 0 && hadCalendar) continue;
       _days = List.of(months);
+      unawaited(_widgets.sync(city, _days));
       _tick();
       await _schedule(city, request);
       if (_disposed || request != _request) return;
@@ -187,9 +191,13 @@ class PrayerController extends ChangeNotifier {
       _notify();
     }
     if (_active && !_disposed) {
-      // Align each tick to the wall clock, even if the previous frame was late.
-      final delay = Duration(
-          milliseconds: Duration.millisecondsPerSecond - now.millisecond);
+      // At exactly one minute left the label changes again a second later.
+      final delay = _countdown.value?.remaining == const Duration(minutes: 1)
+          ? const Duration(seconds: 1)
+          : Duration(
+              seconds: Duration.secondsPerMinute - now.second,
+              milliseconds: -now.millisecond,
+            );
       _clock = Timer(delay, () {
         final previousDate = _date;
         _tick();
@@ -207,6 +215,7 @@ class PrayerController extends ChangeNotifier {
     _active = true;
     if (initialized) {
       _tick();
+      unawaited(_widgets.sync(settings.governorate, _days));
       _checkAccess();
       refresh();
     }

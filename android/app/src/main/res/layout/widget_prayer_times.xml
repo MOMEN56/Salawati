@@ -1,0 +1,45 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:forceDarkAllowed="false"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <ImageView
+        android:id="@+id/widget_heading"
+        style="@style/WidgetLabel"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_header"
+        android:contentDescription="@string/widget_title"
+        android:importantForAccessibility="yes" />
+
+    <LinearLayout
+        android:id="@+id/widget_columns"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="3"
+        android:divider="@drawable/widget_divider"
+        android:layoutDirection="ltr"
+        android:orientation="horizontal"
+        android:showDividers="middle">
+
+        <LinearLayout
+            android:id="@+id/widget_left"
+            style="@style/WidgetColumn" />
+
+        <LinearLayout
+            android:id="@+id/widget_right"
+            style="@style/WidgetColumn" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_empty"
+        style="@style/WidgetCenteredLabel"
+        android:layout_height="0dp"
+        android:layout_weight="3"
+        android:importantForAccessibility="yes"
+        android:visibility="gone" />
+</LinearLayout>

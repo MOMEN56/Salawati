@@ -20,9 +20,17 @@ class MainActivity : FlutterActivity() {
                     when (call.method) {
                         "settings" -> result.success(store.settings().toMap())
                         "save" -> {
-                            store.save(PrayerSettings.read(call.arguments as Map<*, *>))
+                            val settings = PrayerSettings.read(call.arguments as Map<*, *>)
+                            val cityChanged = settings.governorate != store.settings().governorate
+                            store.save(settings)
+                            if (cityChanged) {
+                                WidgetUpdater.select(applicationContext, settings.governorate)
+                            }
                             result.success(alarms.restore())
                         }
+                        "syncWidgetCalendar" -> WidgetUpdater.sync(
+                            applicationContext, call.arguments, result::success
+                        )
                         "schedule" -> {
                             store.replace(
                                 requireNotNull(call.argument<String>("governorate")),

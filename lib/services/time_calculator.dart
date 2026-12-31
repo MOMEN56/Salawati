@@ -32,6 +32,10 @@ class TimeCalculator {
       if (event.value.isAfter(now)) {
         return (event: event.key, remaining: event.value.difference(now));
       }
+      // Keep the current event visible until its scheduled minute ends.
+      if (now.difference(event.value) < const Duration(minutes: 1)) {
+        return (event: event.key, remaining: Duration.zero);
+      }
     }
 
     if (index + 1 >= days.length) return null;

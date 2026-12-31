@@ -9,9 +9,33 @@ abstract final class AppStrings {
   static const reminder = 'تنبيه الصلاة';
   static const adhan = 'أذان الصلاة';
   static const dua = 'دعاء بعد الأذان';
+
   static String countdown(String event) => event == 'Sunrise'
       ? 'الوقت المتبقي على الشروق'
       : 'الوقت المتبقي على صلاة ${prayers[event]!}';
+
+  static String eventNow(String event) => event == 'Sunrise'
+      ? 'موعد شروق الشمس'
+      : 'حان الآن موعد صلاة ${prayers[event]!}';
+
+  static const nextFajrUnavailable = 'لم يتوفر موعد فجر الغد بعد';
+  static const lessThanMinute = 'أقل من دقيقة';
+  static const durationSeparator = ' و ';
+
+  static String hours(int count) => switch (count) {
+        1 => 'ساعة',
+        2 => 'ساعتان',
+        <= 10 => '$count ساعات',
+        _ => '$count ساعة',
+      };
+
+  static String minutes(int count) => switch (count) {
+        1 => 'دقيقة',
+        2 => 'دقيقتان',
+        <= 10 => '$count دقائق',
+        _ => '$count دقيقة',
+      };
+
   static const notifications =
       'اسمح بالإشعارات لعرض زر إيقاف الصوت أثناء الصلاة';
   static const exact = 'اسمح بالمنبّهات والتذكيرات لتشغيل الصوت في موعد الصلاة';
